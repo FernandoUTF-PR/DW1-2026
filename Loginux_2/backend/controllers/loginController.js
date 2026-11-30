@@ -3,7 +3,7 @@ const db = require('../database.js');
 
 // 🔹 ETAPA 1: Verifica se o e-mail existe e retorna o nome
 exports.verificarEmail = async (req, res) => {
-    const { email } = req.body;
+    const email = String(req.body?.email || '').trim().toLowerCase();
     const sql = 'SELECT nome_pessoa FROM pessoa WHERE email_pessoa = $1';
 
     try {
@@ -25,7 +25,8 @@ exports.verificarEmail = async (req, res) => {
 
 // 🔹 ETAPA 2: Valida a senha, busca papéis (cliente/funcionario/gerente) e cria cookie
 exports.verificarSenha = async (req, res) => {
-    const { email, senha } = req.body;
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const senha = String(req.body?.senha || '');
 
     const sqlPessoa = `
         SELECT id_pessoa, nome_pessoa, senha_pessoa 
@@ -43,12 +44,9 @@ exports.verificarSenha = async (req, res) => {
         const { id_pessoa, nome_pessoa, senha_pessoa } = resultPessoa.rows[0];
         const senhaBanco = senha_pessoa || '';
 
-        let senhaValida = false;
-        if (senhaBanco.startsWith('$2b$') || senhaBanco.startsWith('$2a$')) {
-            senhaValida = await bcrypt.compare(senha, senhaBanco);
-        } else {
-            senhaValida = (senha === senhaBanco);
-        }
+        const senhaValida = /^\$2[aby]\$/.test(senhaBanco)
+            ? await bcrypt.compare(senha, senhaBanco)
+            : false;
 
         if (!senhaValida) {
             return res.json({ status: 'senha_incorreta' });
@@ -104,7 +102,7 @@ exports.logout = (req, res) => {
 
 // 🔹 Verifica se o usuário está logado
 exports.verificaSeUsuarioEstaLogado = (req, res) => {
-    const cookieBruto = req.cookies.usuarioLogado;
+    const cookieBruto = req.cookies?.usuarioLogado;
 
     if (!cookieBruto) {
         return res.json({ status: 'nao_logado' });
@@ -112,16 +110,21 @@ exports.verificaSeUsuarioEstaLogado = (req, res) => {
 
     try {
         const sessao = JSON.parse(cookieBruto);
-        res.json({ status: 'ok', ...sessao });
+        if (!sessao || !sessao.id_pessoa) {
+            return res.json({ status: 'nao_logado' });
+        }
+        return res.json({ status: 'ok', ...sessao });
     } catch {
-        res.json({ status: 'ok', nome: cookieBruto, papeis: ['cliente'] });
+        return res.json({ status: 'nao_logado' });
     }
 };
 
 // 🔹 ETAPA 3: Cadastro de nova pessoa (a trigger no Postgres já atribui papel 'cliente')
 exports.criarPessoa = async (req, res) => {
     try {
-        const { nome_pessoa, email_pessoa, senha_pessoa } = req.body;
+        const nome_pessoa = String(req.body?.nome_pessoa || '').trim();
+        const email_pessoa = String(req.body?.email_pessoa || '').trim().toLowerCase();
+        const senha_pessoa = String(req.body?.senha_pessoa || '');
 
         if (!nome_pessoa || !email_pessoa || !senha_pessoa) {
             return res.status(400).json({

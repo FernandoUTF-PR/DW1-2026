@@ -1,88 +1,81 @@
-const db = require('../database.js');
+const db = require('../database');
 
 exports.criarPedido = async (req, res) => {
-    const { id_pessoa, nome_forma_pagamento, itens } = req.body;
+    const sessaoBruta = req.cookies?.usuarioLogado;
+    let sessao;
+    try { sessao = JSON.parse(sessaoBruta || 'null'); } catch { sessao = null; }
 
-    if (!id_pessoa || !itens || itens.length === 0) {
-        return res.status(400).json({ erro: 'Dados do pedido inválidos ou sacola vazia.' });
+    if (!sessao?.id_pessoa) {
+        return res.status(401).json({ erro: 'Faça login antes de finalizar o pedido.' });
     }
 
-    try {
-        await db.query('BEGIN');
+    const { nome_forma_pagamento, itens } = req.body || {};
+    if (!Array.isArray(itens) || itens.length === 0) {
+        return res.status(400).json({ erro: 'A sacola está vazia ou os itens são inválidos.' });
+    }
 
-        // 1. Busca o id_forma_pagamento pelo nome escolhido
-        const resPag = await db.query(
-            'SELECT id_forma_pagamento FROM forma_pagamento WHERE nome_forma_pagamento = $1',
+    const agregados = new Map();
+    for (const item of itens) {
+        const id = Number(item.id_produto);
+        const quantidade = Number(item.quantidade);
+        if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(quantidade) || quantidade <= 0) {
+            return res.status(400).json({ erro: 'Produto ou quantidade inválida.' });
+        }
+        agregados.set(id, (agregados.get(id) || 0) + quantidade);
+    }
+
+    const client = await db.connect();
+    try {
+        await client.query('BEGIN');
+
+        const pagamento = await client.query(
+            'SELECT id_forma_pagamento FROM forma_pagamento WHERE nome_forma_pagamento=$1 AND ativo_forma_pagamento=TRUE',
             [nome_forma_pagamento || 'Pix']
         );
-        const idFormaPagamento = resPag.rows.length > 0 ? resPag.rows[0].id_forma_pagamento : 1;
+        if (!pagamento.rowCount) throw new Error('Forma de pagamento inválida.');
 
-        // 2. Calcula valor total com base nos preços reais cadastrados no banco
-        let valorTotal = 0;
+        let total = 0;
         const itensValidados = [];
-
-        for (const item of itens) {
-            const resProd = await db.query(
-                'SELECT id_produto, nome_produto, preco_produto, quantidade_estoque FROM produto WHERE id_produto = $1 FOR UPDATE',
-                [item.id_produto]
+        for (const [id, quantidade] of agregados) {
+            const produto = await client.query(
+                `SELECT id_produto, preco_produto, quantidade_estoque
+                 FROM produto WHERE id_produto=$1 AND ativo_produto=TRUE FOR UPDATE`,
+                [id]
             );
-
-            if (resProd.rows.length === 0) {
-                throw new Error(`Produto ID ${item.id_produto} não encontrado.`);
-            }
-
-            const prodBanco = resProd.rows[0];
-            if (Number(prodBanco.quantidade_estoque) < Number(item.quantidade)) {
-                throw new Error(`Estoque insuficiente para ${prodBanco.nome_produto}. Disponível: ${prodBanco.quantidade_estoque}`);
-            }
-
-            const precoUnit = Number(prodBanco.preco_produto);
-            valorTotal += precoUnit * Number(item.quantidade);
-
-            itensValidados.push({
-                id_produto: prodBanco.id_produto,
-                quantidade: Number(item.quantidade),
-                preco_unitario: precoUnit
-            });
+            if (!produto.rowCount) throw new Error(`Produto ${id} não encontrado ou indisponível.`);
+            const p = produto.rows[0];
+            if (Number(p.quantidade_estoque) < quantidade) throw new Error(`Estoque insuficiente para o produto ${id}.`);
+            const preco = Number(p.preco_produto);
+            total += preco * quantidade;
+            itensValidados.push({ id_produto: id, quantidade, preco_unitario: preco });
         }
 
-        // 3. Insere o pedido na tabela 'pedido'
-        const resPedido = await db.query(
+        const pedido = await client.query(
             `INSERT INTO pedido (id_pessoa, id_forma_pagamento, status_pedido, valor_total)
-             VALUES ($1, $2, 'pago', $3)
+             VALUES ($1,$2,'aguardando_pagamento',$3)
              RETURNING id_pedido, data_pedido, valor_total`,
-            [id_pessoa, idFormaPagamento, valorTotal]
+            [sessao.id_pessoa, pagamento.rows[0].id_forma_pagamento, total]
         );
 
-        const pedidoCriado = resPedido.rows[0];
-
-        // 4. Insere cada item em 'item_pedido' e dá baixa no estoque de 'produto'
         for (const item of itensValidados) {
-            await db.query(
-                `INSERT INTO item_pedido (id_pedido, id_produto, quantidade, preco_unitario)
-                 VALUES ($1, $2, $3, $4)`,
-                [pedidoCriado.id_pedido, item.id_produto, item.quantidade, item.preco_unitario]
+            await client.query(
+                `INSERT INTO item_pedido (id_pedido,id_produto,quantidade,preco_unitario)
+                 VALUES ($1,$2,$3,$4)`,
+                [pedido.rows[0].id_pedido, item.id_produto, item.quantidade, item.preco_unitario]
             );
-
-            await db.query(
-                `UPDATE produto
-                 SET quantidade_estoque = quantidade_estoque - $1
-                 WHERE id_produto = $2`,
+            await client.query(
+                'UPDATE produto SET quantidade_estoque=quantidade_estoque-$1 WHERE id_produto=$2',
                 [item.quantidade, item.id_produto]
             );
         }
 
-        await db.query('COMMIT');
-
-        res.status(201).json({
-            status: 'ok',
-            mensagem: 'Pedido registrado com sucesso!',
-            pedido: pedidoCriado
-        });
-
+        await client.query('COMMIT');
+        return res.status(201).json({ status: 'ok', mensagem: 'Pedido registrado com sucesso!', pedido: pedido.rows[0] });
     } catch (erro) {
-        await db.query('ROLLBACK');
+        await client.query('ROLLBACK');
         console.error('Erro ao registrar pedido:', erro);
-        res.status(400).json({ erro: erro.message || 'Erro ao processar pedido.' });
+        return res.status(400).json({ erro: erro.message || 'Erro ao processar pedido.' });
+    } finally {
+        client.release();
     }
 };

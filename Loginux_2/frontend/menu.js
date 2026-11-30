@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = window.location.port === '5501' ? `http://${window.location.hostname}:3001` : '';
 
 let produtosBanco = [];
 let carrinho = JSON.parse(localStorage.getItem("carrinho_big_pao")) || [];

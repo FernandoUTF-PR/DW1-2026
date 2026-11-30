@@ -1,6 +1,6 @@
 
 // Configuração da API
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = window.location.port === '5501' ? `http://${window.location.hostname}:3001` : '';
 
 let currentPersonId = null;
 let operacao = null;
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Requisições à API
 async function requisicao(url, opcoes = {}) {
 
-    const response = await fetch(url, opcoes);
+    const response = await fetch(url, { credentials: 'include', ...opcoes });
 
     let data = null;
 
@@ -180,7 +180,7 @@ function formatarData(data) {
 async function funcaoEhFuncionario(pessoaId) {
 
     const { response, data } = await requisicao(
-        `${API_BASE_URL}/funcionario/${encodeURIComponent(pessoaId)}`
+        `${API_BASE_URL}/pessoa/funcionario/${encodeURIComponent(pessoaId)}`
     );
 
     if (response.status === 404) {
@@ -200,7 +200,7 @@ async function funcaoEhFuncionario(pessoaId) {
 async function funcaoEhCliente(pessoaId) {
 
     const { response, data } = await requisicao(
-        `${API_BASE_URL}/cliente/${encodeURIComponent(pessoaId)}`
+        `${API_BASE_URL}/pessoa/cliente/${encodeURIComponent(pessoaId)}`
     );
 
     if (response.status === 404) {
@@ -481,7 +481,7 @@ async function sincronizarRelacionamento(
     cpf
 ) {
 
-    const caminho = `${API_BASE_URL}/${tipo}/${encodeURIComponent(cpf)}`;
+    const caminho = `${API_BASE_URL}/pessoa/${tipo}/${encodeURIComponent(cpf)}`;
 
     const { response } = await requisicao(caminho);
 
@@ -497,7 +497,7 @@ async function sincronizarRelacionamento(
 
         const url = existe
             ? caminho
-            : `${API_BASE_URL}/${tipo}`;
+            : `${API_BASE_URL}/pessoa/${tipo}`;
 
         const { response: resposta, data } = await requisicao(url, {
 
@@ -536,7 +536,7 @@ async function sincronizarRelacionamento(
 // Excluir relacionamento antes de excluir a pessoa
 async function excluirRelacionamento(tipo, cpf) {
 
-    const caminho = `${API_BASE_URL}/${tipo}/${encodeURIComponent(cpf)}`;
+    const caminho = `${API_BASE_URL}/pessoa/${tipo}/${encodeURIComponent(cpf)}`;
 
     const { response } = await requisicao(caminho);
 
@@ -773,7 +773,8 @@ function renderizarTabelaPessoas(pessoas) {
 
         botaoCPF.type = 'button';
         botaoCPF.className = 'btn-id';
-        botaoCPF.textContent = pessoa.cpf_pessoa;
+        botaoCPF.textContent = pessoa.cpf_pessoa || 'Sem CPF';
+        botaoCPF.disabled = !pessoa.cpf_pessoa;
 
         botaoCPF.addEventListener('click', () => {
 
@@ -820,7 +821,7 @@ async function popularCargosSelect() {
     try {
 
         const { response, data } = await requisicao(
-            `${API_BASE_URL}/cargo`
+            `${API_BASE_URL}/pessoa/cargo`
         );
 
         verificarResposta(response, data, 'Erro ao buscar cargos');

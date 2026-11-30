@@ -1,5 +1,5 @@
 
-const API_BASE_URL = 'http://localhost:3001'; // Servidor Express na mesma origem
+const API_BASE_URL = window.location.port === '5501' ? `http://${window.location.hostname}:3001` : ''; // Servidor Express na mesma origem
 
 // ELEMENTOS HTML
 
@@ -37,6 +37,7 @@ async function verificarEmail(event) {
         const response = await fetch(`${API_BASE_URL}/login/verificarEmail`, {
 
             method: 'POST',
+            credentials: 'include',
 
             headers: {
                 'Content-Type': 'application/json'
@@ -106,6 +107,7 @@ async function realizarLogin(event) {
         const response = await fetch(`${API_BASE_URL}/login/verificarSenha`, {
 
             method: 'POST',
+            credentials: 'include',
 
             headers: {
                 'Content-Type': 'application/json'
@@ -189,6 +191,7 @@ async function cadastrarUsuario() {
         const response = await fetch(`${API_BASE_URL}/login/cadastrar`, {
 
             method: 'POST',
+            credentials: 'include',
 
             headers: {
                 'Content-Type': 'application/json'

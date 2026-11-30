@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS pessoa (
     data_nascimento_pessoa DATE
 );
 
+ALTER TABLE pessoa ADD COLUMN IF NOT EXISTS cpf_pessoa VARCHAR(11) UNIQUE;
+ALTER TABLE pessoa ADD COLUMN IF NOT EXISTS endereco_pessoa VARCHAR(255);
+
 -- ==========================================
 -- 2. PAPÉIS DOS USUÁRIOS
 -- ==========================================
@@ -36,6 +39,32 @@ VALUES
 ('funcionario', 'Funcionário da padaria'),
 ('gerente', 'Gerencia o sistema e os cadastros')
 ON CONFLICT (nome_papel) DO NOTHING;
+
+-- ==========================================
+-- 2.1. CARGOS, FUNCIONÁRIOS E CLIENTES
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS cargo (
+    id_cargo SERIAL PRIMARY KEY,
+    nome_cargo VARCHAR(100) UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS funcionario (
+    id_pessoa INTEGER PRIMARY KEY REFERENCES pessoa(id_pessoa) ON DELETE CASCADE,
+    salario_funcionario NUMERIC(10,2) CHECK (salario_funcionario IS NULL OR salario_funcionario >= 0),
+    cargo_id_cargo INTEGER REFERENCES cargo(id_cargo),
+    porcentagem_comissao_funcionario NUMERIC(5,2) CHECK (porcentagem_comissao_funcionario IS NULL OR porcentagem_comissao_funcionario BETWEEN 0 AND 100)
+);
+
+CREATE TABLE IF NOT EXISTS cliente (
+    id_pessoa INTEGER PRIMARY KEY REFERENCES pessoa(id_pessoa) ON DELETE CASCADE,
+    renda_cliente NUMERIC(12,2) CHECK (renda_cliente IS NULL OR renda_cliente >= 0),
+    data_cadastro_cliente DATE DEFAULT CURRENT_DATE
+);
+
+INSERT INTO cargo (nome_cargo)
+VALUES ('Atendente'), ('Padeiro'), ('Gerente')
+ON CONFLICT (nome_cargo) DO NOTHING;
 
 -- ==========================================
 -- 3. CATEGORIAS DE PRODUTOS
@@ -263,8 +292,12 @@ ON CONFLICT DO NOTHING;
 -- ==========================================
 
 INSERT INTO pessoa (nome_pessoa, email_pessoa, senha_pessoa)
-VALUES ('Administrador Padaria', 'adm@gmail.com', 'admin123')
-ON CONFLICT (email_pessoa) DO NOTHING;
+VALUES ('Administrador Padaria', 'adm@gmail.com', '$2b$10$nmtgTVjWwtgmu9lN0CUi7.ZIp7E58k6TOhAzjplFCole7mlUciiiW')
+ON CONFLICT (email_pessoa) DO UPDATE
+SET senha_pessoa = CASE
+    WHEN pessoa.senha_pessoa NOT LIKE '$2%' THEN EXCLUDED.senha_pessoa
+    ELSE pessoa.senha_pessoa
+END;
 
 INSERT INTO pessoa_papel (id_pessoa, id_papel)
 SELECT p.id_pessoa, pa.id_papel

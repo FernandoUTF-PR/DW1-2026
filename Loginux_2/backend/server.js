@@ -1,88 +1,71 @@
+require('dotenv').config();
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const path = require('path');
-const cors = require('cors');
 const produtoRoutes = require('./routes/produtoRoutes');
+const pessoaRoutes = require('./routes/pessoaRoutes');
+const pedidoRoutes = require('./routes/pedidoRoutes');
+const loginRoutes = require('./routes/loginRoutes');
+const menuRoutes = require('./routes/menuRoutes');
 
-
-// 🔧 Fazer npm install express, npm install cookie-parser, npm install path, npm install cors
 const app = express();
-// CORS - Permitir acesso pelo servidor principal
-/*
-app.use(cors({
-    origin: 'http://localhost:3001',
-    credentials: true
-}));
-
-// CORS - Permitir acesso pelo Live Server
-app.use(cors({
-    origin: 'http://127.0.0.1:5501',
-    credentials: true
-}));
-*/
+const PORT = Number(process.env.PORT || 3001);
 
 app.use((req, res, next) => {
-
-    const origemPermitida = [
-        'http://localhost:3001',
-        'http://127.0.0.1:5501'
-    ];
-
+    const permitidas = ['http://localhost:3001', 'http://127.0.0.1:3001', 'http://localhost:5501', 'http://127.0.0.1:5501'];
     const origem = req.headers.origin;
-
-    if (origemPermitida.includes(origem)) {
-        res.header('Access-Control-Allow-Origin', origem);
-        res.header('Access-Control-Allow-Credentials', 'true');
+    if (origem && permitidas.includes(origem)) {
+        res.setHeader('Access-Control-Allow-Origin', origem);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
     }
-
-    res.header(
-        'Access-Control-Allow-Methods',
-        'GET, POST, PUT, DELETE, OPTIONS'
-    );
-
-    res.header(
-        'Access-Control-Allow-Headers',
-        'Content-Type, Authorization'
-    );
-
-    res.header('Vary', 'Origin');
-
-    if (req.method === 'OPTIONS') {
-        return res.sendStatus(204);
-    }
-
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
-
 });
 
-// 🔧 Middlewares essenciais
-app.use(express.json());
-app.use(cookieParser()); // 🔑 necessário para ler req.cookies
-app.use('/produto', produtoRoutes);
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
 
-const pedidoRoutes = require('./routes/pedidoRoutes');
-app.use('/pedido', pedidoRoutes);
+function obterSessao(req) {
+    try { return JSON.parse(req.cookies?.usuarioLogado || 'null'); }
+    catch { return null; }
+}
 
-// 🔧 Servir arquivos estáticos do frontend
-app.use(express.static(path.join(__dirname, '../frontend')));
+function exigirLogin(req, res, next) {
+    const sessao = obterSessao(req);
+    if (!sessao?.id_pessoa) {
+        if (req.path.endsWith('.html')) return res.redirect('/login/login.html');
+        return res.status(401).json({ error: 'Não autenticado.' });
+    }
+    req.usuario = sessao;
+    next();
+}
 
-app.use('/imagens', express.static(path.join(__dirname, '../imagens')));
-
-
-// 🔧 Rotas
-const loginRoutes = require('./routes/loginRoutes');
-app.use('/login', loginRoutes);
-
-const verificarLogin = (req, res, next) => {
-    if (!req.cookies.usuarioLogado) {
-        return res.redirect('/login/login.html');
+function exigirEquipe(req, res, next) {
+    const papeis = req.usuario?.papeis || [];
+    if (!papeis.includes('gerente') && !papeis.includes('funcionario')) {
+        return res.status(403).json({ error: 'Acesso restrito à equipe da padaria.' });
     }
     next();
 }
 
-const menuRoutes = require('./routes/menuRoutes');
-app.use('/menu', verificarLogin, menuRoutes);
+app.use('/login', loginRoutes);
+app.use('/produto', produtoRoutes);
+app.use('/pessoa', exigirLogin, exigirEquipe, pessoaRoutes);
+app.use('/pedido', pedidoRoutes);
+app.use('/menu', exigirLogin, menuRoutes);
 
-app.listen(3001, () => {
-    console.log('Servidor rodando em http://localhost:3001');
+// Páginas administrativas protegidas antes de servir arquivos estáticos.
+app.use('/admin', exigirLogin, exigirEquipe);
+app.use('/pessoa', exigirLogin, exigirEquipe);
+
+app.use(express.static(path.join(__dirname, '../frontend')));
+app.use('/imagens', express.static(path.join(__dirname, '../imagens')));
+
+app.get('/', (req, res) => res.redirect('/menu.html'));
+
+app.listen(PORT, () => {
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
 });

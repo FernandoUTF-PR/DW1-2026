@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = window.location.port === '5501' ? `http://${window.location.hostname}:3001` : '';
 
 const form = document.getElementById('produto-form');
 const formTitle = document.getElementById('form-title');

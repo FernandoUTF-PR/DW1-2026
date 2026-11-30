@@ -20,7 +20,7 @@ const upload = multer({ storage });
 
 // Middleware que garante que apenas 'gerente' ou 'funcionario' alterem produtos
 const apenasAdmin = (req, res, next) => {
-    const cookieBruto = req.cookies.usuarioLogado;
+    const cookieBruto = req.cookies?.usuarioLogado;
     if (!cookieBruto) {
         return res.status(401).json({ erro: 'Acesso negado. Faça login.' });
     }
