@@ -64,7 +64,7 @@ app.use('/pessoa', exigirLogin, exigirEquipe);
 app.use(express.static(path.join(__dirname, '../frontend')));
 app.use('/imagens', express.static(path.join(__dirname, '../imagens')));
 
-app.get('/', (req, res) => res.redirect('/menu.html'));
+app.get('/', (req, res) => res.redirect('/frontend/menu.html'));
 
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
