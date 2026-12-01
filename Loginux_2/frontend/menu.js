@@ -291,7 +291,7 @@ function verificarStatusLogin() {
     // Se for funcionário ou gerente, adiciona atalho para o Painel Administrativo ao lado do Sair
     if (ehAdmin) {
       const linkAdmin = document.createElement("a");
-      linkAdmin.href = "/admin/admin.html";
+      linkAdmin.href = "/frontend/admin/admin.html";
       linkAdmin.className = "btn-login-header";
       linkAdmin.style.marginRight = "8px";
       linkAdmin.textContent = "⚙️ Painel Admin";

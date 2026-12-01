@@ -135,7 +135,7 @@ async function realizarLogin(event) {
             if (localStorage.getItem('checkout_pendente') === 'true') {
                 window.location.href = '/frontend/menu.html';
             } else if (ehAdmin) {
-                window.location.href = '/admin/admin.html';
+                window.location.href = '/frontend/admin/admin.html';
             } else {
                 window.location.href = '/frontend/menu.html';
             }
