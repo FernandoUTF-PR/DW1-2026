@@ -228,7 +228,7 @@ btnCheckout.addEventListener("click", () => {
 
   if (!sessao || !sessao.id_pessoa) {
     localStorage.setItem("checkout_pendente", "true");
-    window.location.href = "/login/login.html";
+    window.location.href = "/frontend/login/login.html";
   } else {
     finalizarPedidoNoBanco(sessao);
   }

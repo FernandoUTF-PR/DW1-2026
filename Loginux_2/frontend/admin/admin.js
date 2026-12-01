@@ -17,7 +17,7 @@ function verificarAcessoAdmin() {
 
   if (!ehAdmin) {
     alert('Acesso restrito a funcionários e gerentes.');
-    window.location.href = '/login/login.html';
+    window.location.href = '/frontend/login/login.html';
     return false;
   }
 

@@ -36,7 +36,7 @@ function obterSessao(req) {
 function exigirLogin(req, res, next) {
     const sessao = obterSessao(req);
     if (!sessao?.id_pessoa) {
-        if (req.path.endsWith('.html')) return res.redirect('/login/login.html');
+        if (req.path.endsWith('.html')) return res.redirect('/frontend/login/login.html');
         return res.status(401).json({ error: 'Não autenticado.' });
     }
     req.usuario = sessao;
