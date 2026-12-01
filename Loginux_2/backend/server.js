@@ -36,7 +36,7 @@ function obterSessao(req) {
 function exigirLogin(req, res, next) {
     const sessao = obterSessao(req);
     if (!sessao?.id_pessoa) {
-        if (req.path.endsWith('.html')) return res.redirect('/frontend/login/login.html');
+        if (req.path.endsWith('.html')) return res.redirect('/login/login.html');
         return res.status(401).json({ error: 'Não autenticado.' });
     }
     req.usuario = sessao;
@@ -46,6 +46,7 @@ function exigirLogin(req, res, next) {
 function exigirEquipe(req, res, next) {
     const papeis = req.usuario?.papeis || [];
     if (!papeis.includes('gerente') && !papeis.includes('funcionario')) {
+        if (req.path.endsWith('.html')) return res.redirect('/menu.html');
         return res.status(403).json({ error: 'Acesso restrito à equipe da padaria.' });
     }
     next();
@@ -64,8 +65,10 @@ app.use('/pessoa', exigirLogin, exigirEquipe);
 app.use(express.static(path.join(__dirname, '../frontend')));
 app.use('/imagens', express.static(path.join(__dirname, '../imagens')));
 
-app.get('/', (req, res) => res.redirect('/frontend/menu.html'));
+
 
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
+
+app.get('/', (req, res) => res.redirect('/menu.html'));

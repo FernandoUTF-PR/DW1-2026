@@ -228,7 +228,7 @@ btnCheckout.addEventListener("click", () => {
 
   if (!sessao || !sessao.id_pessoa) {
     localStorage.setItem("checkout_pendente", "true");
-    window.location.href = "/frontend/login/login.html";
+    window.location.href = "/login/login.html";
   } else {
     finalizarPedidoNoBanco(sessao);
   }
@@ -291,7 +291,7 @@ function verificarStatusLogin() {
     // Se for funcionário ou gerente, adiciona atalho para o Painel Administrativo ao lado do Sair
     if (ehAdmin) {
       const linkAdmin = document.createElement("a");
-      linkAdmin.href = "/frontend/admin/admin.html";
+      linkAdmin.href = "/admin/admin.html";
       linkAdmin.className = "btn-login-header";
       linkAdmin.style.marginRight = "8px";
       linkAdmin.textContent = "⚙️ Painel Admin";

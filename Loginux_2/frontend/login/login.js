@@ -133,11 +133,11 @@ async function realizarLogin(event) {
             const ehAdmin = (data.papeis || []).some(p => p === 'gerente' || p === 'funcionario');
 
             if (localStorage.getItem('checkout_pendente') === 'true') {
-                window.location.href = '/frontend/menu.html';
+                window.location.href = '/menu.html';
             } else if (ehAdmin) {
-                window.location.href = '/frontend/admin/admin.html';
+                window.location.href = '/admin/admin.html';
             } else {
-                window.location.href = '/frontend/menu.html';
+                window.location.href = '/menu.html';
             }
 
         } else if (data.status === 'senha_incorreta') {

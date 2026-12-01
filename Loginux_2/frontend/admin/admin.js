@@ -17,7 +17,7 @@ function verificarAcessoAdmin() {
 
   if (!ehAdmin) {
     alert('Acesso restrito a funcionários e gerentes.');
-    window.location.href = '/frontend/login/login.html';
+    window.location.href = '/login/login.html';
     return false;
   }
 
@@ -158,7 +158,7 @@ btnCancelar.addEventListener('click', resetarFormulario);
 document.getElementById('btn-logout').addEventListener('click', async () => {
   await fetch(`${API_BASE_URL}/login/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
   localStorage.removeItem('usuario_sessao');
-  window.location.href = '/frontend/menu.html';
+  window.location.href = '/menu.html';
 });
 
 if (verificarAcessoAdmin()) {

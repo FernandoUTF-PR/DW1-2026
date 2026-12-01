@@ -12,7 +12,7 @@ function verificaAutenticacao(req, res, next) {
     }
 
     // Se for navegação, redireciona para o login
-    res.redirect('/frontend/login/login.html');
+    res.redirect('/login/login.html');
 }
 
 module.exports = verificaAutenticacao;
