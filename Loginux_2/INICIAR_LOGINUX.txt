@@ -1,0 +1,35 @@
+COMO INICIAR O LOGINUX (DEBIAN/UBUNTU)
+
+IMPORTANTE
+- O pgAdmin 4 é apenas a interface administrativa. O PostgreSQL é o serviço de banco de dados.
+- Este pacote inclui um script para instalar/iniciar PostgreSQL, criar o banco Loginux,
+  criar o usuário de aplicação e importar documentacao/login.sql.
+- O script precisa de internet e da senha de sudo do computador.
+- A senha definida no .env é somente para desenvolvimento local. Troque-a antes de usar
+  o sistema em uma rede ou ambiente de produção.
+
+1) Abra um terminal na pasta Loginux_2.
+2) Execute:
+     chmod +x configurar_postgresql.sh
+     ./configurar_postgresql.sh
+3) No pgAdmin 4, clique em Register > Server.
+   General > Name: Loginux
+   Connection > Host name/address: 127.0.0.1
+   Connection > Port: 5432
+   Maintenance database: Loginux
+   Username: loginux_app
+   Password: LoginuxLocal_2026!
+   Salve. (Essas credenciais são locais/de desenvolvimento.)
+4) Inicie o backend:
+     cd backend
+     npm start
+   Se as dependências não estiverem instaladas, execute npm install primeiro.
+5) Abra:
+     http://localhost:3001
+
+Verificação do banco:
+     http://localhost:3001/health/db
+Deve retornar status "ok" quando o backend conseguir consultar PostgreSQL.
+
+Se o script informar erro, copie a mensagem completa do terminal. Não publique senhas
+reais nem dados pessoais.
