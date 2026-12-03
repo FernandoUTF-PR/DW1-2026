@@ -99,7 +99,27 @@
         </section>
 
 
-        <!-- ETAPA 3: CADASTRO -->
+        <!-- ETAPA 3: RECUPERACAO DE SENHA -->
+        <section class="login-card hidden" id="cardRecuperacao">
+            <h2>Recuperar senha</h2>
+            <p>Enviaremos um código de recuperação para:</p>
+            <p id="emailRecuperacao" class="saudacao"></p>
+            <form id="formRecuperacao">
+                <div class="form-group">
+                    <label for="codigoRecuperacao">Código recebido por e-mail</label>
+                    <input type="text" id="codigoRecuperacao" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 dígitos" required>
+                    <label for="novaSenha">Nova senha</label>
+                    <input type="password" id="novaSenha" minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres" required>
+                    <label for="confirmarNovaSenha">Confirme a nova senha</label>
+                    <input type="password" id="confirmarNovaSenha" minlength="8" autocomplete="new-password" placeholder="Digite novamente" required>
+                    <p id="mensagemRecuperacao" class="erro-msg" aria-live="polite"></p>
+                    <button type="submit" class="btn-primary">Redefinir senha</button>
+                    <button type="button" class="btn-secondary" style="margin-top: 0.5rem; width: 100%;" onclick="voltarPara('cardSenha')">Voltar ao login</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ETAPA 4: CADASTRO -->
         <section class="login-card hidden" id="cardCadastro">
 
             <h2>Cadastrar (Sign Up)</h2>

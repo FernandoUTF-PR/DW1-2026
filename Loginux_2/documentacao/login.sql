@@ -305,3 +305,19 @@ FROM pessoa p, papel pa
 WHERE p.email_pessoa = 'adm@gmail.com'
   AND pa.nome_papel = 'gerente'
 ON CONFLICT DO NOTHING;
+-- ==========================================
+-- RECUPERACAO SEGURA DE SENHA
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS recuperacao_senha (
+    id_recuperacao SERIAL PRIMARY KEY,
+    id_pessoa INTEGER NOT NULL REFERENCES pessoa(id_pessoa) ON DELETE CASCADE,
+    codigo_hash CHAR(64) NOT NULL,
+    expira_em TIMESTAMP NOT NULL,
+    tentativas INTEGER NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
+    utilizado BOOLEAN NOT NULL DEFAULT FALSE,
+    criado_em TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_recuperacao_senha_pessoa
+    ON recuperacao_senha (id_pessoa);

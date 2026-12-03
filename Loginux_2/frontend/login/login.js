@@ -17,6 +17,7 @@ const mensagemErro = document.getElementById('mensagemErro');
 
 formEmail.addEventListener('submit', verificarEmail);
 formSenha.addEventListener('submit', realizarLogin);
+document.getElementById('formRecuperacao').addEventListener('submit', redefinirSenha);
 
 
 // ETAPA 1: VERIFICAR EMAIL
@@ -245,6 +246,7 @@ function mostrarCard(idParaMostrar) {
     document.getElementById('cardSenha').classList.add('hidden');
 
     document.getElementById('cardCadastro').classList.add('hidden');
+    document.getElementById('cardRecuperacao').classList.add('hidden');
 
     document.getElementById(idParaMostrar).classList.remove('hidden');
 
@@ -266,8 +268,86 @@ function voltarPara(idParaVoltar) {
 
 // ESQUECI A SENHA
 
-function esqueciSenha() {
+async function esqueciSenha() {
+    const email = inputEmail.value.trim().toLowerCase();
+    if (!email) {
+        alert('Informe seu e-mail na primeira etapa antes de solicitar a recuperação.');
+        mostrarCard('cardEmail');
+        inputEmail.focus();
+        return;
+    }
 
-    alert('A recuperação de senha ainda não foi implementada.');
+    const botao = document.getElementById('btnEsqueci');
+    botao.disabled = true;
+    try {
+        const response = await fetch(`${API_BASE_URL}/login/solicitarRecuperacao`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Não foi possível enviar o código.');
 
+        document.getElementById('emailRecuperacao').innerText = email;
+        document.getElementById('mensagemRecuperacao').innerText = data.message;
+        document.getElementById('codigoRecuperacao').value = '';
+        document.getElementById('novaSenha').value = '';
+        document.getElementById('confirmarNovaSenha').value = '';
+        mostrarCard('cardRecuperacao');
+    } catch (error) {
+        console.error('Erro ao solicitar recuperação:', error);
+        alert(error.message || 'Falha ao se comunicar com o servidor.');
+    } finally {
+        botao.disabled = false;
+    }
+}
+
+async function redefinirSenha(event) {
+    event.preventDefault();
+    const codigo = document.getElementById('codigoRecuperacao').value.trim();
+    const novaSenha = document.getElementById('novaSenha').value;
+    const confirmar = document.getElementById('confirmarNovaSenha').value;
+    const mensagem = document.getElementById('mensagemRecuperacao');
+    mensagem.innerText = '';
+
+    if (!/^\d{6}$/.test(codigo)) {
+        mensagem.innerText = 'Informe o código de 6 dígitos.';
+        return;
+    }
+    if (novaSenha.length < 8) {
+        mensagem.innerText = 'A nova senha deve ter pelo menos 8 caracteres.';
+        return;
+    }
+    if (novaSenha !== confirmar) {
+        mensagem.innerText = 'As senhas não coincidem.';
+        return;
+    }
+
+    const botao = event.submitter;
+    if (botao) botao.disabled = true;
+    try {
+        const response = await fetch(`${API_BASE_URL}/login/redefinirSenha`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: inputEmail.value.trim().toLowerCase(),
+                codigo,
+                novaSenha
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Não foi possível redefinir a senha.');
+
+        alert('Senha alterada com sucesso. Faça login com sua nova senha.');
+        inputSenha.value = '';
+        document.getElementById('novaSenha').value = '';
+        document.getElementById('confirmarNovaSenha').value = '';
+        mostrarCard('cardSenha');
+    } catch (error) {
+        mensagem.innerText = error.message || 'Falha ao se comunicar com o servidor.';
+    } finally {
+        if (botao) botao.disabled = false;
+    }
 }
